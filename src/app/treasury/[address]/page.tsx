@@ -1,4 +1,5 @@
 import Link from "next/link";
+import { notFound } from "next/navigation";
 import { ArrowRight } from "lucide-react";
 import { AnalyzeWallet } from "@/components/analyze-wallet";
 import { StatCard } from "@/components/stat-card";
@@ -12,14 +13,17 @@ import { StatusBadge } from "@/components/status-badge";
 import { formatDate, formatPercent, formatQuantity, formatUsd, shortenAddress } from "@/lib/format";
 import { getTreasuryDashboard } from "@/modules/treasury/dashboard";
 import { getSessionUser } from "@/modules/wallets/auth";
+import { solanaAddressSchema } from "@/lib/validation";
 
 export const dynamic = "force-dynamic";
 
 export default async function TreasuryPage({ params }: { params: Promise<{ address: string }> }) {
   const { address } = await params;
+  const parsedAddress = solanaAddressSchema.safeParse(address);
+  if (!parsedAddress.success) notFound();
   const user = await getSessionUser();
   const dashboard = await getTreasuryDashboard(address, user?.id);
-  if (!dashboard) return <AnalyzeWallet address={address} />;
+  if (!dashboard) return <AnalyzeWallet address={parsedAddress.data} />;
   const { snapshot, assessment, wallet } = dashboard;
   return (
     <main className="page-shell page-main">

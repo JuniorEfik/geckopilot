@@ -22,10 +22,10 @@ describe("API error boundaries", () => {
     expect((await response.json()).error.message).not.toContain("secret");
   });
 
-  it("sets retry information when a request limit is reached", () => {
-    const request = new Request("http://localhost/api/test", { headers: { "x-real-ip": "test-rate-limit" } });
-    expect(rateLimitResponse("test", request, 1, 60_000)).toBeNull();
-    const response = rateLimitResponse("test", request, 1, 60_000);
+  it("sets retry information when a request limit is reached", async () => {
+    const request = new Request("http://localhost/api/test", { headers: { "x-nf-client-connection-ip": "test-rate-limit" } });
+    expect(await rateLimitResponse("test", request, 1, 60_000)).toBeNull();
+    const response = await rateLimitResponse("test", request, 1, 60_000);
     expect(response?.status).toBe(429);
     expect(Number(response?.headers.get("Retry-After"))).toBeGreaterThan(0);
   });

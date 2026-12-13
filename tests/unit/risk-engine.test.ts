@@ -65,5 +65,6 @@ describe("deterministic treasury policy evaluation", () => {
     const violation = evaluateTreasuryRisk(snapshot).violations[0];
     expect(eventDedupKey("wallet-1", violation)).toBe(eventDedupKey("wallet-1", violation));
     expect(eventDedupKey("wallet-2", violation)).not.toBe(eventDedupKey("wallet-1", violation));
+    expect(eventDedupKey("wallet-1", { ...violation, policySource: "configured" })).not.toBe(eventDedupKey("wallet-1", violation));
   });
 });

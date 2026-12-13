@@ -48,5 +48,6 @@ export interface WalletDiscovery {
   address: string;
   slot: bigint | null;
   capturedAt: Date;
+  skippedAccountCount: number;
   assets: DiscoveredAsset[];
 }

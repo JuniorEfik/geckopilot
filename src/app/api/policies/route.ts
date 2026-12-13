@@ -5,6 +5,7 @@ import { solanaAddressSchema, updatePolicySchema } from "@/lib/validation";
 import { getEffectivePolicy, savePolicy } from "@/modules/policies/service";
 import { getWallet } from "@/modules/treasury/repository";
 import { requireWalletOwnership } from "@/modules/wallets/auth";
+import { assertSameOriginJsonRequest } from "@/lib/request-security";
 
 export const dynamic = "force-dynamic";
 
@@ -22,6 +23,7 @@ export async function GET(request: Request) {
 
 export async function PUT(request: Request) {
   try {
+    assertSameOriginJsonRequest(request);
     const input = updatePolicySchema.parse(await request.json());
     const user = await requireWalletOwnership(input.walletAddress);
     const wallet = await getWallet(input.walletAddress);

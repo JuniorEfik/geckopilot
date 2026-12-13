@@ -61,10 +61,10 @@ test("responsive navigation and treasury ledgers remain within the viewport", as
 });
 
 test("API validation and private notification boundaries are enforced", async ({ page, request }) => {
-  const invalidJson = await request.post("/api/auth/challenge", { data: Buffer.from("{"), headers: { "Content-Type": "application/json" } });
+  const invalidJson = await request.post("/api/auth/challenge", { data: Buffer.from("{"), headers: { "Content-Type": "application/json", Origin: "http://localhost:3000" } });
   expect(invalidJson.status()).toBe(400);
   expect((await invalidJson.json()).error.code).toBe("invalid_json");
-  const invalidFields = await request.post("/api/auth/challenge", { data: { publicKey: "invalid" } });
+  const invalidFields = await request.post("/api/auth/challenge", { data: { publicKey: "invalid" }, headers: { Origin: "http://localhost:3000" } });
   expect(invalidFields.status()).toBe(400);
   expect((await invalidFields.json()).error.code).toBe("invalid_input");
   const privateInbox = await request.get(`/api/notifications?wallet=${wallet}`);

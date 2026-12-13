@@ -4,6 +4,7 @@ const environmentSchema = z.object({
   APP_URL: z.url().default("http://localhost:3000"),
   SESSION_SECRET: z.string().min(32).default("development-only-secret-change-me-now"),
   MONITORING_SECRET: z.union([z.string().min(32), z.literal("")]).default(""),
+  TRUSTED_PROXY_DEPTH: z.coerce.number().int().min(0).max(10).default(0),
   NODE_ENV: z.enum(["development", "test", "production"]).default("development"),
   DATABASE_URL: z.string().default("postgresql://geckopilot:geckopilot@localhost:5432/geckopilot"),
   REDIS_URL: z.union([z.url(), z.literal("")]).default(""),

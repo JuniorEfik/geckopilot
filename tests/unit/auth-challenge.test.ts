@@ -1,12 +1,12 @@
 import { describe, expect, it } from "vitest";
-import { buildAuthChallengeMessage, getRequestOrigin } from "@/modules/wallets/auth";
+import { buildAuthChallengeMessage, challengeMatchesAppOrigin, getRequestOrigin } from "@/modules/wallets/auth";
 
 describe("Solana wallet sign-in message", () => {
-  it("derives the origin from actual host and forwarded protocol headers", () => {
-    const direct = new Request("http://localhost:3000/api/auth/challenge", { headers: { host: "10.255.255.254:3000" } });
-    expect(getRequestOrigin(direct)).toBe("http://10.255.255.254:3000");
+  it("accepts only the configured application origin", () => {
+    const direct = new Request("http://localhost:3000/api/auth/challenge", { headers: { host: "localhost:3000" } });
+    expect(getRequestOrigin(direct)).toBe("http://localhost:3000");
     const forwarded = new Request("http://internal:3000/api/auth/challenge", { headers: { host: "internal:3000", "x-forwarded-host": "treasury.example.com", "x-forwarded-proto": "https" } });
-    expect(getRequestOrigin(forwarded)).toBe("https://treasury.example.com");
+    expect(() => getRequestOrigin(forwarded)).toThrow("Request origin is not allowed");
   });
 
   it("uses SIWS fields and preserves the requesting page origin", () => {
@@ -33,5 +33,11 @@ describe("Solana wallet sign-in message", () => {
       expiresAt: new Date(),
       origin: "file:///tmp/wallet"
     })).toThrow("Invalid application origin");
+  });
+
+  it("validates the stored challenge domain and URI", () => {
+    const message = buildAuthChallengeMessage({ publicKey: "wallet", nonce: "nonce", issuedAt: new Date(), expiresAt: new Date(), origin: "http://localhost:3000" });
+    expect(challengeMatchesAppOrigin(message)).toBe(true);
+    expect(challengeMatchesAppOrigin(message.replace("localhost:3000", "attacker.example"))).toBe(false);
   });
 });

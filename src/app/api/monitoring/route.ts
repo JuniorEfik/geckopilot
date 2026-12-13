@@ -7,9 +7,11 @@ import { db, schema } from "@/db";
 import { eq } from "drizzle-orm";
 import { env } from "@/lib/env";
 import { dispatchMonitoring } from "@/modules/monitoring/dispatch";
+import { assertSameOriginJsonRequest } from "@/lib/request-security";
 
 export async function POST(request: Request) {
   try {
+    assertSameOriginJsonRequest(request);
     const input = monitoringSchema.parse(await request.json());
     await requireWalletOwnership(input.walletAddress);
     const wallet = await getWallet(input.walletAddress);

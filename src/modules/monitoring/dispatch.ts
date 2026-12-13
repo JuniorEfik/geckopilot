@@ -1,6 +1,6 @@
 import { env } from "@/lib/runtime-env";
 
-export async function dispatchMonitoring(input: { trigger: "manual" | "scheduled"; walletId?: string }) {
+export async function dispatchMonitoring(input: { trigger: "scheduled" } | { trigger: "manual"; walletId: string }) {
   if (!env.MONITORING_SECRET) throw new Error("MONITORING_SECRET is not configured");
   const response = await fetch(new URL("/.netlify/functions/monitor-background", env.APP_URL), {
     method: "POST",

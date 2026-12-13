@@ -5,6 +5,7 @@ import { errorResponse, AppError } from "@/lib/errors";
 import { solanaAddressSchema } from "@/lib/validation";
 import { getWallet } from "@/modules/treasury/repository";
 import { getSessionUser, requireWalletOwnership } from "@/modules/wallets/auth";
+import { assertSameOriginJsonRequest } from "@/lib/request-security";
 
 const approvalSchema = z.object({ proposalId: z.string().uuid(), status: z.enum(["approved", "rejected", "draft"]), note: z.string().max(500).optional() });
 
@@ -25,6 +26,7 @@ export async function GET(request: Request) {
 
 export async function PATCH(request: Request) {
   try {
+    assertSameOriginJsonRequest(request);
     const input = approvalSchema.parse(await request.json());
     const user = await requireUserForProposal(input.proposalId);
     const [updated] = await db.update(schema.actionProposals).set({ approvalStatus: input.status, updatedAt: new Date() }).where(eq(schema.actionProposals.id, input.proposalId)).returning();

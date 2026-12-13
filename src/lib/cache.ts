@@ -1,6 +1,7 @@
 import { createHash } from "node:crypto";
 import Redis from "ioredis";
 import { env } from "@/lib/runtime-env";
+import { boundMap } from "@/lib/bounded-map";
 
 interface CacheEnvelope<T> {
   data: T;
@@ -83,6 +84,10 @@ export async function coingeckoCached<T>(options: {
   const now = Date.now();
   let envelope = envelopes.get(key) as CacheEnvelope<T> | undefined;
   if (!envelope) envelope = await readRedis<T>(key) ?? undefined;
+  if (envelope && new Date(envelope.expiresAt).getTime() <= now) {
+    envelopes.delete(key);
+    envelope = undefined;
+  }
   if (envelope && new Date(envelope.staleAfter).getTime() > now) {
     return { data: envelope.data, provider: "coingecko", endpoint: options.endpoint, retrievedAt: envelope.retrievedAt, freshness: "fresh", cache: "hit" };
   }
@@ -103,6 +108,7 @@ export async function coingeckoCached<T>(options: {
       expiresAt: new Date(retrievedAt.getTime() + (options.ttlSeconds + options.staleGraceSeconds) * 1000).toISOString()
     };
     envelopes.set(key, next as CacheEnvelope<unknown>);
+    if (envelopes.size >= 5000) boundMap(envelopes, (value) => new Date(value.expiresAt).getTime() <= Date.now());
     await writeRedis(key, next);
     return next;
   })();

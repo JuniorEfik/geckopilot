@@ -6,6 +6,7 @@ import { discoverWallet } from "@/modules/solana/client";
 import { percentage, quantityFromRaw, sumValues, valueAsset } from "@/modules/risk/calculations";
 import { ensureWallet, saveSnapshot } from "./repository";
 import { NATIVE_SOL_MINT, type TreasuryAssetView, type TreasurySnapshotView, type WalletDiscovery } from "./types";
+import { selectDiscoveredAssets } from "./asset-selection";
 
 const BUILT_IN_STABLECOINS = new Set(["usd-coin", "tether", "paypal-usd", "first-digital-usd", "usds", "dai", "usdx-money-usdx", "circle-usyc"]);
 
@@ -45,7 +46,8 @@ async function resolveIdentities(discovery: WalletDiscovery): Promise<Map<string
 
 export async function buildTreasurySnapshot(discovery: WalletDiscovery): Promise<TreasurySnapshotView> {
   const identities = await resolveIdentities(discovery);
-  const coinIds = [...new Set([...identities.values()].map((identity) => identity.coingeckoId))];
+  const selectedAssets = selectDiscoveredAssets(discovery.assets, new Set(identities.keys()));
+  const coinIds = [...new Set(selectedAssets.map((asset) => identities.get(asset.mintAddress)?.coingeckoId).filter((id): id is string => Boolean(id)))];
   let prices = new Map<string, Awaited<ReturnType<typeof getPricesByCoinIds>> extends Map<string, infer T> ? T : never>();
   try {
     prices = await getPricesByCoinIds(coinIds);
@@ -53,7 +55,7 @@ export async function buildTreasurySnapshot(discovery: WalletDiscovery): Promise
     console.error(JSON.stringify({ level: "warn", integration: "coingecko", operation: "prices", message: error instanceof Error ? error.message : "Prices unavailable" }));
   }
   const stablecoins = new Set([...BUILT_IN_STABLECOINS, ...env.stablecoinIds]);
-  const assets: TreasuryAssetView[] = discovery.assets.map((discovered) => {
+  const assets: TreasuryAssetView[] = selectedAssets.map((discovered) => {
     const identity = identities.get(discovered.mintAddress);
     const price = identity ? prices.get(identity.coingeckoId) : undefined;
     const quantity = quantityFromRaw(discovered.rawAmount, discovered.decimals);
@@ -86,7 +88,8 @@ export async function buildTreasurySnapshot(discovery: WalletDiscovery): Promise
   }
   const stableValue = sumValues(assets.filter((asset) => asset.isStablecoin).map((asset) => asset.valueUsd));
   assets.sort((left, right) => new Decimal(right.valueUsd ?? -1).cmp(new Decimal(left.valueUsd ?? -1)));
-  const dataQualityStatus = !pricedAssets.length ? "unavailable" : pricedAssets.length === assets.length && assets.every((asset) => asset.priceStatus === "available") ? "complete" : "partial";
+  const hasOmissions = discovery.skippedAccountCount > 0 || selectedAssets.length < discovery.assets.length;
+  const dataQualityStatus = !pricedAssets.length ? "unavailable" : !hasOmissions && pricedAssets.length === assets.length && assets.every((asset) => asset.priceStatus === "available") ? "complete" : "partial";
   return {
     walletAddress: discovery.address,
     totalValueUsd: pricedAssets.length ? totalValue : null,

@@ -1,4 +1,5 @@
 import Link from "next/link";
+import { z } from "zod";
 import { ArrowLeft, ArrowRight, CheckCircle2, CircleHelp, FileText } from "lucide-react";
 import { formatDate, formatUsd } from "@/lib/format";
 import { getInvestigation } from "@/modules/investigations/service";
@@ -14,6 +15,7 @@ export const dynamic = "force-dynamic";
 
 export default async function InvestigationPage({ params }: { params: Promise<{ id: string }> }) {
   const { id } = await params;
+  if (!z.uuid().safeParse(id).success) notFound();
   const investigation = await getInvestigation(id);
   if (!investigation) notFound();
   const event = await db.query.riskEvents.findFirst({ where: eq(schema.riskEvents.id, investigation.eventId) });

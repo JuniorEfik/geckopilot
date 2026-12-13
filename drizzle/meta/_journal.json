@@ -8,6 +8,13 @@
       "when": 1796975560317,
       "tag": "0000_cloudy_khan",
       "breakpoints": true
+    },
+    {
+      "idx": 1,
+      "version": "7",
+      "when": 1797185993437,
+      "tag": "0001_policy_scoped_events",
+      "breakpoints": true
     }
   ]
 }

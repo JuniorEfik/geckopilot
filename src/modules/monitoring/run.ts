@@ -79,10 +79,9 @@ export async function runMonitoringWallet(input: MonitoringInput) {
   }
 }
 
-export async function runMonitoringBatch(input: { trigger: MonitoringTrigger; walletId?: string }) {
-  const conditions = input.trigger === "scheduled" ? [eq(schema.wallets.monitoringEnabled, true)] : [];
-  if (input.walletId) conditions.push(eq(schema.wallets.id, input.walletId));
-  const wallets = await db.select().from(schema.wallets).where(conditions.length ? and(...conditions) : undefined).orderBy(drizzleSql`${schema.wallets.lastSyncAt} asc nulls first`).limit(input.walletId ? 1 : 2);
+export async function runMonitoringBatch(input: { trigger: "scheduled" } | { trigger: "manual"; walletId: string }) {
+  const conditions = [input.trigger === "scheduled" ? eq(schema.wallets.monitoringEnabled, true) : eq(schema.wallets.id, input.walletId)];
+  const wallets = await db.select().from(schema.wallets).where(and(...conditions)).orderBy(drizzleSql`${schema.wallets.lastSyncAt} asc nulls first`).limit(input.trigger === "manual" ? 1 : 2);
   const summary = { selected: wallets.length, completed: 0, skipped: 0, failed: 0 };
   for (const wallet of wallets) {
     try {

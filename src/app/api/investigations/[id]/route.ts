@@ -1,4 +1,5 @@
 import { eq } from "drizzle-orm";
+import { z } from "zod";
 import { db, schema } from "@/db";
 import { errorResponse, AppError } from "@/lib/errors";
 import { getInvestigation } from "@/modules/investigations/service";
@@ -9,6 +10,7 @@ export const dynamic = "force-dynamic";
 export async function GET(_request: Request, context: { params: Promise<{ id: string }> }) {
   try {
     const { id } = await context.params;
+    if (!z.uuid().safeParse(id).success) throw new AppError("Investigation not found", 404, "not_found");
     const investigation = await getInvestigation(id);
     if (!investigation) throw new AppError("Investigation not found", 404, "not_found");
     const event = await db.query.riskEvents.findFirst({ where: eq(schema.riskEvents.id, investigation.eventId) });

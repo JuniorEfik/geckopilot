@@ -1,4 +1,4 @@
-import { eq } from "drizzle-orm";
+import { desc, eq } from "drizzle-orm";
 import { db, schema } from "@/db";
 import { evaluateTreasuryRisk } from "@/modules/risk/engine";
 import { getWalletEvents } from "@/modules/risk/events";
@@ -11,8 +11,8 @@ export async function getTreasuryDashboard(address: string, userId?: string) {
   const canEdit = Boolean(userId && wallet.ownerId === userId);
   const policy = canEdit ? await getEffectivePolicy(wallet.id) : { config: (await import("@/modules/policies/types")).DEFAULT_POLICY, source: "default" as const, version: null };
   const assessment = evaluateTreasuryRisk(snapshot, policy.config, { policySource: policy.source, policyVersion: policy.version });
-  const events = canEdit || !wallet.ownerId ? await getWalletEvents(wallet.id) : [];
-  const [monitoringRun] = canEdit ? await db.select().from(schema.monitoringRuns).where(eq(schema.monitoringRuns.walletId, wallet.id)).limit(1) : [];
+  const events = await getWalletEvents(wallet.id);
+  const [monitoringRun] = canEdit ? await db.select().from(schema.monitoringRuns).where(eq(schema.monitoringRuns.walletId, wallet.id)).orderBy(desc(schema.monitoringRuns.startedAt)).limit(1) : [];
   return {
     snapshot,
     assessment,

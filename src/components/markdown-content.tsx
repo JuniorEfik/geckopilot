@@ -7,8 +7,16 @@ interface MarkdownContentProps {
 }
 
 function MarkdownLink({ href, children }: { href?: string; children?: React.ReactNode }) {
-  const external = /^https?:\/\//.test(href ?? "");
-  return <a href={href} target={external ? "_blank" : undefined} rel={external ? "noreferrer" : undefined}>{children}</a>;
+  if (!href) return <span>{children}</span>;
+  return <a href={href} target="_blank" rel="noreferrer">{children}</a>;
+}
+
+function safeMarkdownUrl(url: string) {
+  try {
+    return new URL(url).protocol === "https:" ? url : "";
+  } catch {
+    return "";
+  }
 }
 
 export function MarkdownContent({ content, className }: MarkdownContentProps) {
@@ -16,6 +24,9 @@ export function MarkdownContent({ content, className }: MarkdownContentProps) {
     <ReactMarkdown
       remarkPlugins={[remarkGfm]}
       skipHtml
+      disallowedElements={["img"]}
+      unwrapDisallowed
+      urlTransform={safeMarkdownUrl}
       components={{
         a: MarkdownLink,
         table: ({ children }) => <div className="markdown-table"><table>{children}</table></div>,
@@ -30,6 +41,7 @@ export function MarkdownInline({ content }: { content: string }) {
     skipHtml
     allowedElements={["a", "br", "code", "del", "em", "strong"]}
     unwrapDisallowed
+    urlTransform={safeMarkdownUrl}
     components={{ a: MarkdownLink }}
   >{content}</ReactMarkdown>;
 }

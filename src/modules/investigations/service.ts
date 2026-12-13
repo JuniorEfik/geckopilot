@@ -1,11 +1,12 @@
 import { generateText, stepCountIs, tool } from "ai";
 import { createOpenAICompatible } from "@ai-sdk/openai-compatible";
-import { and, eq } from "drizzle-orm";
+import { and, eq, lt, ne, or } from "drizzle-orm";
 import { z } from "zod";
 import { db, schema } from "@/db";
 import { env } from "@/lib/runtime-env";
 import { getMarketHistory, getTokenPools } from "@/modules/coingecko/client";
 import { getEffectivePolicy } from "@/modules/policies/service";
+import { DEFAULT_POLICY } from "@/modules/policies/types";
 import { calculateHistoricalRisk } from "@/modules/risk/calculations";
 import { evaluateTreasuryRisk } from "@/modules/risk/engine";
 import { createConcentrationProposal } from "@/modules/proposals/calculations";
@@ -15,6 +16,35 @@ import { generateInvestigationReport } from "./report-generation";
 
 type InvestigationRecord = typeof schema.investigations.$inferSelect;
 type EventRecord = typeof schema.riskEvents.$inferSelect;
+
+async function getInvestigationPolicy(event: EventRecord) {
+  if (event.measurements.policySource === "configured") return getEffectivePolicy(event.walletId);
+  return { config: DEFAULT_POLICY, source: "default" as const, version: null };
+}
+
+async function claimInvestigation(eventId: string) {
+  return db.transaction(async (transaction) => {
+    let existing = await transaction.query.investigations.findFirst({ where: eq(schema.investigations.eventId, eventId) });
+    if (existing?.status === "completed" && (existing.mode === "ai" || !env.aiConfigured)) return null;
+    if (!existing) {
+      const [inserted] = await transaction.insert(schema.investigations).values({ eventId, status: "running" }).onConflictDoNothing().returning();
+      if (inserted) return inserted;
+      existing = await transaction.query.investigations.findFirst({ where: eq(schema.investigations.eventId, eventId) });
+    }
+    if (!existing) throw new Error("Unable to initialize investigation");
+    const staleBefore = new Date(Date.now() - 15 * 60_000);
+    const [claimed] = await transaction.update(schema.investigations).set({ status: "running", startedAt: new Date(), completedAt: null, error: null }).where(and(
+      eq(schema.investigations.id, existing.id),
+      or(ne(schema.investigations.status, "running"), lt(schema.investigations.startedAt, staleBefore))
+    )).returning();
+    if (!claimed) return null;
+    await Promise.all([
+      transaction.delete(schema.evidenceRecords).where(eq(schema.evidenceRecords.investigationId, claimed.id)),
+      transaction.delete(schema.investigationToolRuns).where(eq(schema.investigationToolRuns.investigationId, claimed.id))
+    ]);
+    return claimed;
+  });
+}
 
 async function addEvidence(investigationId: string, input: { provider: string; endpoint: string; assetIdentifier?: string | null; observedData: Record<string, unknown> | unknown[]; sourceTimestamp?: string | null }) {
   const [evidence] = await db.insert(schema.evidenceRecords).values({
@@ -58,15 +88,17 @@ async function completeDeterministic(investigation: InvestigationRecord, event: 
   return updated;
 }
 
-export async function runInvestigation(eventId: string) {
+export async function runInvestigation(eventId: string, options: { notify?: boolean } = {}) {
   const event = await db.query.riskEvents.findFirst({ where: eq(schema.riskEvents.id, eventId) });
   if (!event) throw new Error("Risk event not found");
   const snapshot = await getSnapshotById(event.snapshotId);
   if (!snapshot) throw new Error("Event snapshot not found");
-  const existing = await db.query.investigations.findFirst({ where: eq(schema.investigations.eventId, eventId) });
-  if (existing?.status === "completed" && (existing.mode === "ai" || !env.aiConfigured)) return getInvestigation(existing.id);
-  const [investigation] = existing ? [existing] : await db.insert(schema.investigations).values({ eventId, status: "running" }).returning();
-  if (existing) await db.update(schema.investigations).set({ status: "running", startedAt: new Date(), completedAt: null, error: null }).where(eq(schema.investigations.id, existing.id));
+  const investigation = await claimInvestigation(eventId);
+  if (!investigation) {
+    const existing = await db.query.investigations.findFirst({ where: eq(schema.investigations.eventId, eventId) });
+    if (existing) return getInvestigation(existing.id);
+    throw new Error("Unable to claim investigation");
+  }
   await db.update(schema.riskEvents).set({ investigationStatus: "running" }).where(eq(schema.riskEvents.id, eventId));
 
   const baselineEvidenceId = await addEvidence(investigation.id, {
@@ -140,11 +172,11 @@ export async function runInvestigation(eventId: string) {
         })
       }),
       get_treasury_risk: tool({
-        description: "Recalculate deterministic treasury risk against the effective saved policy.",
+        description: "Recalculate deterministic treasury risk against the triggering event policy.",
         inputSchema: z.object({}),
         outputSchema: z.object({ classification: z.string(), violations: z.array(z.record(z.string(), z.unknown())) }),
         execute: async () => toolContext("get_treasury_risk", {}, z.object({ classification: z.string(), violations: z.array(z.record(z.string(), z.unknown())) }), async () => {
-          const policy = await getEffectivePolicy(event.walletId);
+          const policy = await getInvestigationPolicy(event);
           const risk = evaluateTreasuryRisk(snapshot, policy.config, { policySource: event.measurements.policySource, policyVersion: event.measurements.policyVersion });
           return { classification: risk.classification, violations: risk.violations.map((item) => item as unknown as Record<string, unknown>) };
         })
@@ -170,7 +202,7 @@ export async function runInvestigation(eventId: string) {
     if (object.observedChanges.some((change) => change.evidenceIds.some((id) => !knownIds.has(id)))) throw new Error("Model referenced unknown evidence");
     const [updated] = await db.update(schema.investigations).set({ status: "completed", mode: "ai", summary: object.executiveSummary, findings: object as unknown as Record<string, unknown>, confidence: object.confidence, model: env.AI_MODEL, completedAt: new Date() }).where(eq(schema.investigations.id, investigation.id)).returning();
     await db.update(schema.riskEvents).set({ investigationStatus: "completed" }).where(eq(schema.riskEvents.id, eventId));
-    await db.insert(schema.notifications).values({ walletId: event.walletId, eventId, investigationId: investigation.id, kind: "investigation", message: `Investigation completed: ${event.title}` });
+    if (options.notify !== false) await db.insert(schema.notifications).values({ walletId: event.walletId, eventId, investigationId: investigation.id, kind: "investigation", message: `Investigation completed: ${event.title}` });
     await maybeCreateProposal(event, updated.id, snapshot);
     return getInvestigation(updated.id);
   } catch (error) {
@@ -186,7 +218,7 @@ async function maybeCreateProposal(event: EventRecord, investigationId: string, 
   if (existing) return existing;
   const asset = snapshot.assets.find((item) => item.mintAddress === event.assetMint);
   if (!asset) return null;
-  const policy = await getEffectivePolicy(event.walletId);
+  const policy = await getInvestigationPolicy(event);
   const config = event.measurements.policySource === "configured" ? policy.config : { ...policy.config, maxTokenAllocation: Number(event.measurements.threshold) };
   const proposalData = { ...createConcentrationProposal(snapshot, asset, config), walletAddress: snapshot.walletAddress, policySource: event.measurements.policySource, policyVersion: event.measurements.policyVersion };
   const [proposal] = await db.insert(schema.actionProposals).values({ walletId: event.walletId, investigationId, eventId: event.id, actionType: "reduce_concentration", proposalData }).returning();

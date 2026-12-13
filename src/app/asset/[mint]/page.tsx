@@ -1,4 +1,5 @@
 import Link from "next/link";
+import { notFound } from "next/navigation";
 import { ArrowLeft, ExternalLink } from "lucide-react";
 import { DashboardNav } from "@/components/dashboard-nav";
 import { PriceChart } from "@/components/price-chart";
@@ -7,6 +8,7 @@ import { StatusBadge } from "@/components/status-badge";
 import { TokenLogo } from "@/components/token-logo";
 import { formatDate, formatPercent, formatQuantity, formatUsd, shortenAddress } from "@/lib/format";
 import { getAssetIntelligence } from "@/modules/assets/service";
+import { solanaAddressSchema } from "@/lib/validation";
 
 export const dynamic = "force-dynamic";
 
@@ -14,7 +16,10 @@ export default async function AssetPage({ params, searchParams }: { params: Prom
   const { mint } = await params;
   const { wallet } = await searchParams;
   if (!wallet) return <main className="page-shell page-main"><div className="empty-state"><h1>Treasury wallet required</h1><p>Return to treasury discovery and analyze a public wallet before opening asset intelligence.</p><div className="empty-state__action"><Link className="button button-primary" href="/treasury">Choose a treasury</Link></div></div></main>;
-  const data = await getAssetIntelligence(mint, wallet);
+  const parsedMint = solanaAddressSchema.safeParse(mint);
+  const parsedWallet = solanaAddressSchema.safeParse(wallet);
+  if (!parsedMint.success || !parsedWallet.success) notFound();
+  const data = await getAssetIntelligence(parsedMint.data, parsedWallet.data);
   const { asset, history, historicalRisk, liquidity } = data;
   return <main className="page-shell page-main">
     <Link href={`/treasury/${wallet}`} className="back-link"><ArrowLeft size={15} />Back to treasury</Link>

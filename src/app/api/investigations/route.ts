@@ -10,12 +10,14 @@ import { eventDedupKey, getWalletEvents, syncRiskEvents } from "@/modules/risk/e
 import { runInvestigation, getWalletInvestigations } from "@/modules/investigations/service";
 import { getLatestSnapshot, getWallet } from "@/modules/treasury/repository";
 import { getSessionUser } from "@/modules/wallets/auth";
+import { assertSameOriginJsonRequest } from "@/lib/request-security";
 
 export const dynamic = "force-dynamic";
 
 export async function POST(request: Request) {
   try {
-    const rate = checkRateLimit(`investigate:${requestIdentity(request)}`, 6, 10 * 60_000);
+    assertSameOriginJsonRequest(request);
+    const rate = await checkRateLimit(`investigate:${requestIdentity(request)}`, 6, 10 * 60_000);
     if (!rate.allowed) return Response.json({ error: { code: "rate_limited", message: "Investigation rate limit reached" } }, { status: 429 });
     const input = investigateSchema.parse(await request.json());
     const user = await getSessionUser();
@@ -34,11 +36,11 @@ export async function POST(request: Request) {
       const assessment = evaluateTreasuryRisk(snapshot, policy.config, { policySource: policy.source, policyVersion: policy.version });
       const violation = assessment.violations.find((item) => item.ruleKey === input.ruleKey && (!input.subjectKey || item.subjectKey === input.subjectKey));
       if (!violation) throw new AppError("The current snapshot no longer violates this rule", 409, "stale_violation");
-      const events = await syncRiskEvents(wallet.id, snapshot.id, [violation], { recoverMissing: false });
+      const events = await syncRiskEvents(wallet.id, snapshot.id, [violation], { recoverMissing: false, notify: canEdit });
       event = events[0] ?? await db.query.riskEvents.findFirst({ where: and(eq(schema.riskEvents.dedupKey, eventDedupKey(wallet.id, violation)), eq(schema.riskEvents.status, "open")) });
     }
     if (!event) throw new AppError("Unable to create investigation", 500);
-    const investigation = await runInvestigation(event.id);
+    const investigation = await runInvestigation(event.id, { notify: canEdit });
     return Response.json({ investigation });
   } catch (error) {
     return errorResponse(error);

@@ -5,6 +5,7 @@ import type { TreasurySnapshotView } from "./types";
 export async function ensureWallet(address: string, label?: string) {
   const [wallet] = await db.insert(schema.wallets).values({ publicKey: address, label: label || null }).onConflictDoNothing().returning();
   if (wallet) return wallet;
+  if (label !== undefined) await db.update(schema.wallets).set({ label: label || null, updatedAt: new Date() }).where(eq(schema.wallets.publicKey, address));
   return db.query.wallets.findFirst({ where: eq(schema.wallets.publicKey, address) });
 }
 

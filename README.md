@@ -120,6 +120,6 @@ docker run -d --name geckopilot-web --env-file .env.production -p 3000:3000 geck
 docker run -d --name geckopilot-worker --env-file .env.production geckopilot pnpm worker
 ```
 
-Use externally reachable production database/Redis URLs, TLS, a trusted proxy, and restricted service networks. `APP_URL` must be the public HTTPS origin used in sign-in messages.
+Use externally reachable production database/Redis URLs, TLS, a trusted proxy, and restricted service networks. `APP_URL` must be the public HTTPS origin used in sign-in messages. Rate limiting uses Redis when `REDIS_URL` is configured and a bounded per-process fallback otherwise. Set `TRUSTED_PROXY_DEPTH` only when requests pass through a known number of trusted proxies; Netlify's verified client-IP header is used automatically.
 
-Before Internet-facing launch, replace per-process rate limiting with a shared Redis limiter, add centralized redacted logs, backups, load/failure tests, and an operational security review.
+Before Internet-facing launch, add centralized redacted logs, backups, load/failure tests, and an operational security review.
