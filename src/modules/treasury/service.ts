@@ -1,5 +1,5 @@
 import Decimal from "decimal.js";
-import { env } from "@/lib/env";
+import { env } from "@/lib/runtime-env";
 import { getPricesByCoinIds, getSolanaCoinCatalog, getTokenInfo } from "@/modules/coingecko/client";
 import type { CoinIdentity } from "@/modules/coingecko/types";
 import { discoverWallet } from "@/modules/solana/client";

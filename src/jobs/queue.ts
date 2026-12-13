@@ -1,5 +1,5 @@
 import { Queue } from "bullmq";
-import { env } from "@/lib/env";
+import { env } from "@/lib/runtime-env";
 
 const globalQueues = globalThis as unknown as { monitoringQueue?: Queue; investigationQueue?: Queue };
 const connection = { url: env.REDIS_URL, maxRetriesPerRequest: null };

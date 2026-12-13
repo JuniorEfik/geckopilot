@@ -1,6 +1,6 @@
 import { createHash } from "node:crypto";
 import Redis from "ioredis";
-import { env } from "@/lib/env";
+import { env } from "@/lib/runtime-env";
 
 interface CacheEnvelope<T> {
   data: T;

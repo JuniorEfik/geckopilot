@@ -1,6 +1,6 @@
 import { drizzle, type PostgresJsDatabase } from "drizzle-orm/postgres-js";
 import postgres from "postgres";
-import { env } from "@/lib/env";
+import { env } from "@/lib/runtime-env";
 import * as schema from "./schema";
 
 const globalForDatabase = globalThis as unknown as { sql?: postgres.Sql; db?: PostgresJsDatabase<typeof schema> };

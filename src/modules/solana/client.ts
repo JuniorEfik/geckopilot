@@ -1,6 +1,6 @@
 import { Connection, PublicKey } from "@solana/web3.js";
 import { z } from "zod";
-import { env } from "@/lib/env";
+import { env } from "@/lib/runtime-env";
 import { AppError } from "@/lib/errors";
 import { NATIVE_SOL_MINT, type DiscoveredAsset, type WalletDiscovery } from "@/modules/treasury/types";
 

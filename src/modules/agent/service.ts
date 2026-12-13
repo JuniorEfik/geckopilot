@@ -1,7 +1,7 @@
 import { generateText, stepCountIs, tool } from "ai";
 import { createOpenAICompatible } from "@ai-sdk/openai-compatible";
 import { z } from "zod";
-import { env } from "@/lib/env";
+import { env } from "@/lib/runtime-env";
 import { getTokenPools } from "@/modules/coingecko/client";
 import { getEffectivePolicy } from "@/modules/policies/service";
 import { DEFAULT_POLICY } from "@/modules/policies/types";

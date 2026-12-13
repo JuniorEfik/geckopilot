@@ -1,6 +1,6 @@
 import Coingecko from "@coingecko/coingecko-typescript";
 import Decimal from "decimal.js";
-import { env } from "@/lib/env";
+import { env } from "@/lib/runtime-env";
 import { coingeckoCached } from "@/lib/cache";
 import { AppError } from "@/lib/errors";
 import type { CoinIdentity, LiquidityObservation, MarketHistory, PriceObservation } from "./types";

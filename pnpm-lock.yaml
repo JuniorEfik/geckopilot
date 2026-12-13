@@ -265,6 +265,9 @@ importers:
         specifier: ^4.6.7
         version: 4.6.7
     devDependencies:
+      '@netlify/functions':
+        specifier: ^7.0.0
+        version: 7.0.0
       '@playwright/test':
         specifier: ^1.65.2
         version: 1.65.2
@@ -1165,6 +1168,22 @@ packages:
   '@neondatabase/serverless@1.2.2':
     resolution: {integrity: sha512-Zkq+/V9o34IKntqe8c0JMjxQ+MLF/t695x4IXHMKchHk/rn8rqpC1oZ3qouh1UFMDr/nRlrCtSlcsaxTmeclJg==}
     engines: {node: '>=19.0.0'}
+
+  '@netlify/cache@4.2.3':
+    resolution: {integrity: sha512-Eq7bvmzKSziajdxx5p33PgV/Kcj5ggSjagWthttjMBd/Uyn5exCuR6ZNhuRy9yG09rv3fo29K5O9DNQS9Vs/2A==}
+    engines: {node: '>=22.12.0'}
+
+  '@netlify/functions@7.0.0':
+    resolution: {integrity: sha512-TcpE0urAcxrIhsgjav6nU/VN6cxrYDoCB/Etwi5HL9UDIQ3NTiaSRdsavxJn/N/CY+/dmqpPKQhFtTxB0S2y2g==}
+    engines: {node: '>=22.12.0'}
+
+  '@netlify/runtime-utils@3.1.0':
+    resolution: {integrity: sha512-mzlRsXQCo9a9Y4W/jiKvPrDOgmoVu+QIsQ2Lehi7hFJD7KlvEsCucJ2i1DOgN3LpYVbo8gyrxmGZFT2Jlf6SHA==}
+    engines: {node: '>=22.12.0'}
+
+  '@netlify/types@4.0.0':
+    resolution: {integrity: sha512-3bGJwWDkGCoPCO1n2o6cwVc9v6YDBXF+2u3VFyWjuWz3oayheeLvWCWjHcq+pURm3QoXwyv7crYO6veRbCPdQw==}
+    engines: {node: '>=22.12.0'}
 
   '@next/env@16.5.1':
     resolution: {integrity: sha512-D1m3eyvnEKz7i2HtYrcghprEvR5WGLI1AfVaWRmJzdWy2glqibp9r03UGhdqyR5XVKmLVvn7eABIvDDe622CgA==}
@@ -5941,6 +5960,19 @@ snapshots:
 
   '@neondatabase/serverless@1.2.2':
     optional: true
+
+  '@netlify/cache@4.2.3':
+    dependencies:
+      '@netlify/runtime-utils': 3.1.0
+
+  '@netlify/functions@7.0.0':
+    dependencies:
+      '@netlify/cache': 4.2.3
+      '@netlify/types': 4.0.0
+
+  '@netlify/runtime-utils@3.1.0': {}
+
+  '@netlify/types@4.0.0': {}
 
   '@next/env@16.5.1': {}
 

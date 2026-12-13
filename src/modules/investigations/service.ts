@@ -3,7 +3,7 @@ import { createOpenAICompatible } from "@ai-sdk/openai-compatible";
 import { and, eq } from "drizzle-orm";
 import { z } from "zod";
 import { db, schema } from "@/db";
-import { env } from "@/lib/env";
+import { env } from "@/lib/runtime-env";
 import { getMarketHistory, getTokenPools } from "@/modules/coingecko/client";
 import { getEffectivePolicy } from "@/modules/policies/service";
 import { calculateHistoricalRisk } from "@/modules/risk/calculations";

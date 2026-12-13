@@ -82,7 +82,7 @@ External text is untrusted evidence. Tools are read-only and reports are schema-
 1. Connect a wallet and select **Sign in**. The message cannot transfer funds.
 2. Analyze that wallet and configure **Risk policies**.
 3. In **Settings**, enable monitoring and choose an interval from 15 minutes to 24 hours.
-4. Keep `pnpm worker` running. It restores enabled schedules on startup.
+4. For local/container deployments, keep `pnpm worker` running. It restores enabled schedules on startup. Netlify uses its included scheduled and background functions instead.
 
 Public visitors see public balances and default-policy analysis. Custom policies/events, monitoring controls, notifications, and proposal decisions require the matching wallet session.
 
@@ -107,9 +107,9 @@ Browser tests use live Solana, CoinGecko, and database integrations, not offline
 
 The included `netlify.toml` enables Netlify's Next.js runtime. Route handlers and server components read environment variables in serverless functions; no secret uses the `NEXT_PUBLIC_*` prefix.
 
-Set `APP_URL` to the site's HTTPS origin and configure the variables from `.env.example` in Netlify. Database, Redis, session, CoinGecko, Solana RPC, and AI credentials belong only in Netlify's environment settings; enable write-only secrets if your plan supports them. Never commit `.env` files or expose these values through `NEXT_PUBLIC_*` variables.
+Set `APP_URL` to the site's HTTPS origin and configure the variables from `.env.example` in Netlify. Set `MONITORING_SECRET` to at least 32 random characters so the scheduled function can securely invoke the background function. Database, monitoring, session, CoinGecko, Solana RPC, and AI credentials belong only in Netlify's environment settings; enable write-only secrets if your plan supports them. Never commit `.env` files or expose these values through `NEXT_PUBLIC_*` variables.
 
-The Netlify deployment serves the web application and API routes. Set `DATABASE_URL` to an externally reachable PostgreSQL database; Netlify cannot use a localhost database. An empty `REDIS_URL` selects the application's in-memory cache fallback. Scheduled monitoring still requires the separate `pnpm worker` process and externally reachable PostgreSQL/Redis services; serverless functions do not keep that long-running process alive.
+The Netlify deployment serves the web application and API routes. Set `DATABASE_URL` to an externally reachable PostgreSQL database; Netlify cannot use a localhost database. An empty `REDIS_URL` selects the application's in-memory cache fallback. Scheduled monitoring runs entirely on Netlify: a scheduled function checks every 15 minutes for due wallets and securely launches a background function with a 15-minute execution window. Wallet-specific intervals are read from PostgreSQL, which also prevents duplicate runs. Neither Redis nor a separate worker is required on Netlify. Schedules run automatically only for published production deploys.
 
 ### Containers
 

@@ -20,7 +20,7 @@ export function MonitoringForm({ walletAddress, initialEnabled, initialInterval,
       const data = await response.json();
       if (!response.ok) throw new Error(data.error?.message ?? "Unable to update monitoring");
       setEnabled(data.monitoringEnabled);
-      setMessage(data.monitoringEnabled ? "Monitoring enabled and the first run queued. Keep the worker process running." : "Scheduled monitoring disabled.");
+      setMessage(data.monitoringEnabled ? "Monitoring enabled and the first run queued." : "Scheduled monitoring disabled.");
       router.refresh();
     } catch (error) {
       setFailed(true);
